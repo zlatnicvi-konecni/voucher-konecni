@@ -41,7 +41,7 @@ function recordText(record) {
   return { code: record.code, expiry: `${day}.${month}.${year}` };
 }
 
-async function render({ record, templateBytes, approvedTemplate }, calibration = false) {
+async function render({ record, templateBytes, approvedTemplate, markTestCopy = false }, calibration = false) {
   const text = recordText(record);
   if (!(templateBytes instanceof Uint8Array) || !templateBytes.length || templateBytes.length > 30 * 1024 * 1024) fail('TEMPLATE_REQUIRED');
   // The SHA and layout must be registered together by staff after inspecting the original.
@@ -55,10 +55,17 @@ async function render({ record, templateBytes, approvedTemplate }, calibration =
     if (page.getRotation().angle !== 0 || [media, crop].some(box => Math.abs(box.x) > 0.01 || Math.abs(box.y) > 0.01 || Math.abs(box.width - mm(WIDTH)) > 0.2 || Math.abs(box.height - mm(HEIGHT)) > 0.2)) fail('TEMPLATE_SIZE_OR_ROTATION_INVALID');
   }
   const page = pdf.getPage(1), font = await pdf.embedFont(StandardFonts.Helvetica);
-  for (const [box, value] of [[layout.code, text.code], [layout.expiry, text.expiry]]) {
+  // The full TEST identifier has 19 characters. A fixed-width font fits any
+  // backend-generated code inside the original code box without truncation.
+  const codeFont = markTestCopy ? await pdf.embedFont(StandardFonts.Courier) : font;
+  const labels = [
+    { box: layout.code, value: text.code, face: codeFont, size: markTestCopy ? 8.5 : layout.code.fontSizePt },
+    { box: layout.expiry, value: text.expiry, face: font, size: layout.expiry.fontSizePt }
+  ];
+  for (const { box, value, face, size } of labels) {
     // pdf-lib's full-string metric applies kerning, but drawText emits plain Tj
     // without kerning adjustments. Sum glyph advances to match actual PDF output.
-    const width = Array.from(value).reduce((sum, char) => sum + font.widthOfTextAtSize(char, box.fontSizePt), 0);
+    const width = Array.from(value).reduce((sum, char) => sum + face.widthOfTextAtSize(char, size), 0);
     if (width > mm(box.width)) fail('TEXT_WOULD_OVERFLOW');
   }
   const qr = QRCode.create([{ data: text.code, mode: 'byte' }], { errorCorrectionLevel: 'M' });
@@ -75,8 +82,17 @@ async function render({ record, templateBytes, approvedTemplate }, calibration =
       });
     }
   }
-  for (const [box, value] of [[layout.code, text.code], [layout.expiry, text.expiry]]) {
-    page.drawText(value, { x: mm(box.x), y: mm(box.y) + box.fontSizePt * 0.25, size: box.fontSizePt, font, color: rgb(0, 0, 0) });
+  for (const { box, value, face, size } of labels) {
+    page.drawText(value, { x: mm(box.x), y: mm(box.y) + size * 0.25, size, font: face, color: rgb(0, 0, 0) });
+  }
+  if (markTestCopy) {
+    // This mark is drawn only on the generated B1 TEST copy.
+    const label = 'TEST / NEPLATNÝ POUKAZ';
+    const size = 9, badgeWidth = font.widthOfTextAtSize(label, size) + 12;
+    const x = (mm(WIDTH) - badgeWidth) / 2, y = mm(HEIGHT - 8);
+    page.drawRectangle({ x, y, width: badgeWidth, height: 13, color: rgb(1, 1, 1) });
+    page.drawText(label, { x: x + 6, y: y + 3, size, font, color: rgb(0.6, 0, 0) });
+    pdf.setTitle(label);
   }
   // No saveAsBase64, public links, filesystem, registry writes, email or network.
   // First page and original page graphics remain vector content; no raster remake.
@@ -91,9 +107,9 @@ async function render({ record, templateBytes, approvedTemplate }, calibration =
 export const renderTestVoucherPdf = input => render(input);
 // Calibration cannot accept a registry code or issue a voucher. It only uses a fixed
 // conspicuously invalid code/date, so staff can inspect/print before approving layout.
-export const renderCalibrationPdf = ({ templateBytes, proposedTemplate }) => render({
-  templateBytes, approvedTemplate: proposedTemplate,
+export const renderCalibrationPdf = ({ templateBytes, proposedTemplate, markTestCopy = false }) => render({
+  templateBytes, approvedTemplate: proposedTemplate, markTestCopy,
   record: { environment: 'test', paymentConfirmed: true, status: 'ISSUED',
     voucherId: 'calibration-only-not-in-registry', currency: 'CZK',
-    amount: proposedTemplate?.amount, code: `TEST-NEPLATNY-${proposedTemplate?.amount}`, validUntil: '2028-11-10' }
+    amount: proposedTemplate?.amount, code: markTestCopy ? 'TEST-WWWW-WWWW-WWW0' : `TEST-NEPLATNY-${proposedTemplate?.amount}`, validUntil: '2028-11-10' }
 }, true);

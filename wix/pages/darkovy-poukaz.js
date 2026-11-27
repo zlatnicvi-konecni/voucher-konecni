@@ -1,5 +1,6 @@
 // Native Wix page code. Uses the existing site shell and original photo.
-// This draft does not navigate, create orders, issue vouchers or send email.
+// Only the server can enable checkout on the isolated test site.
+import wixEcomFrontend from 'wix-ecom-frontend';
 import { prepareVoucherCheckout } from 'backend/voucherCheckout.web';
 import { validateSelection, deliveryTimeOptions, pragueDate } from 'public/voucher-model';
 $w.onReady(() => {
@@ -85,6 +86,10 @@ $w.onReady(() => {
         recipientName: $w('#recipientName').value, recipientEmail: $w('#recipientEmail').value,
         message: $w('#giftMessage').value, requestedDeliveryDate: dateValue(), requestedDeliveryTime: $w('#deliveryTime').value });
       const result = await prepareVoucherCheckout(selection);
+      if (result?.available && result.checkoutId) {
+        await wixEcomFrontend.navigateToCheckoutPage(result.checkoutId);
+        return;
+      }
       $w('#voucherStatus').text = result?.message || 'Pokladna zatím není připojena.';
     } catch (_) {
       $w('#voucherStatus').text = 'Zkontrolujte povinné údaje. Pokud problém trvá, zkuste to později.';

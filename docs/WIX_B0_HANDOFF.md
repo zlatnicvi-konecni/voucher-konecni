@@ -1,5 +1,7 @@
 # Wix podstránka poukazů — předání aktuálního návrhu PR #3
 
+> Tato stránka dokumentuje návrh B0. Aktuální propojení a postup testu jsou v [instalaci Wix a V2](WIX_V2_TEST_INSTALACE.md).
+
 ## Stav a ověřená reference
 
 Jde o nativní Velo zdrojový návrh a lokální HTML preview. Není instalovaný ani

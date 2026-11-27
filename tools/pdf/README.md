@@ -1,5 +1,7 @@
 # Soukromé PDF předlohy — testovací adaptér
 
+Pro export z JOURNALU V2, kalibraci Wix kopií s `--wix` a odeslání postupujte podle [instalace Wix a V2](../../docs/WIX_V2_TEST_INSTALACE.md).
+
 Pouze Node nástroj / návrh rendereru; není nasazený ve Wixu ani Apps Scriptu.
 Žádný veřejný endpoint, aktivace, generátor voucherových kódů, odesílání e-mailů
 nebo zapisování do evidence. Kód pro skutečný testovací PDF přichází pouze z

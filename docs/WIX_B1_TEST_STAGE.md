@@ -1,5 +1,7 @@
 # PR #3 — další testovací etapa Wix → Apps Script → evidence → PDF
 
+> Tato stránka popisuje historickou offline zkoušku. Pro sdílený finanční JOURNAL použijte [instalaci Wix a V2](WIX_V2_TEST_INSTALACE.md).
+
 ## Rozsah a hranice
 
 Implementován spustitelný OFFLINE kontrakt propojení. Neexistuje nový veřejný

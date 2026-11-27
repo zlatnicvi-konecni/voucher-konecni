@@ -131,3 +131,15 @@ test('text fit uses rendered glyph advances, so kerning cannot hide an overflow'
   const result = await renderTestVoucherPdf(config);
   assert.equal((await PDFDocument.load(result)).getPageCount(), 2);
 });
+
+test('Wix test copy fits a full V2 code in the original-width box', async () => {
+  const bytes = await fixture();
+  const config = options(bytes);
+  config.record = { ...record, code: 'TEST-WWWW-WWWW-WWWW' };
+  config.approvedTemplate.layout.code.width = 35;
+  await assert.rejects(renderTestVoucherPdf(config), /TEXT_WOULD_OVERFLOW/);
+  const first = await renderTestVoucherPdf({ ...config, markTestCopy: true });
+  const second = await renderTestVoucherPdf({ ...config, markTestCopy: true });
+  assert.equal((await PDFDocument.load(first)).getTitle(), 'TEST / NEPLATNÝ POUKAZ');
+  assert.deepEqual(first, second);
+});
